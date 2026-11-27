@@ -100,7 +100,7 @@ public partial class EmployeeEditViewModel : BaseViewModel
         }
 
         Password = "";
-        await Shell.Current.GoToAsync("..");
+        await Nav.BackAsync();
     });
 
     [RelayCommand]
@@ -119,6 +119,6 @@ public partial class EmployeeEditViewModel : BaseViewModel
         });
 
         if (succeeded)
-            await Shell.Current.GoToAsync("..");
+            await Nav.BackAsync();
     }
 }

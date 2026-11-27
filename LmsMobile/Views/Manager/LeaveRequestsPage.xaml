@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="LmsMobile.Views.Manager.LeaveRequestsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
+    xmlns:vm="clr-namespace:LmsMobile.ViewModels.Manager"
+    xmlns:m="clr-namespace:LmsMobile.Models"
+    x:DataType="vm:LeaveRequestsViewModel"
+    Style="{StaticResource PageBackground}"
+    Shell.TabBarIsVisible="False"
+    Title="{Binding PageTitle}">
+
+    <!-- The header's labelled Back button is the only back control (it asks before discarding edits). -->
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" />
+    </Shell.BackButtonBehavior>
+
+    <Shell.TitleView>
+        <controls:PageHeader Title="{Binding PageTitle}" BackText="Home" />
+    </Shell.TitleView>
+
+    <Grid RowDefinitions="Auto,Auto,*" Style="{StaticResource PageContent}" Padding="20,16,20,0" RowSpacing="8">
+        <SearchBar Placeholder="Search employee, leave type or days"
+                   SemanticProperties.Description="Search requests by employee, leave type or number of days"
+                   Text="{Binding SearchText}" />
+        <Label Grid.Row="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <RefreshView Grid.Row="2" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+            <CollectionView ItemsSource="{Binding Requests}">
+                <CollectionView.EmptyView>
+                    <Label Text="{Binding EmptyText}" Style="{StaticResource MutedText}"
+                           HorizontalOptions="Center" Margin="0,48" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:LeaveRequest">
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+                                <Label Text="{Binding EmployeeName}" Style="{StaticResource CardTitle}" />
+                                <controls:StatusPill Grid.Column="1" Text="{Binding Status}" />
+                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LeaveTypeName}" Style="{StaticResource AccentText}" FontSize="13" />
+                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding DateRange}" />
+                                <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Reason}" Style="{StaticResource MutedText}"
+                                       LineBreakMode="WordWrap" />
+                                <VerticalStackLayout Grid.Row="4" Grid.ColumnSpan="2" Spacing="2" Margin="0,4,0,0">
+                                    <Label Text="{Binding DecidedText}" Style="{StaticResource MutedText}" FontSize="12"
+                                           IsVisible="{Binding HasDecider}" />
+                                    <Label Text="{Binding CommentText}" FontAttributes="Italic" IsVisible="{Binding HasComments}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

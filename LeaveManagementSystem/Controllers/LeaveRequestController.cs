@@ -253,6 +253,44 @@ public class LeaveRequestController : ControllerBase
     }
 
 
+    // PUT: api/leaves/{id}/withdraw
+    // Employee only, and only for their own pending request.
+    [HttpPut("{id}/withdraw")]
+    public async Task<ActionResult<ApiResponseDto<LeaveRequestDto>>> WithdrawLeaveRequest(int id)
+    {
+        if (id <= 0)
+        {
+            return BadRequest(ApiResponseDto<object>.Failure(400, "Leave request ID must be greater than zero."));
+        }
+
+        if (!TryGetLoggedInEmployeeId(out var loggedInEmployeeId))
+        {
+            // Managers without an employee record have no leave requests of their own.
+            return StatusCode(
+                StatusCodes.Status403Forbidden,
+                ApiResponseDto<object>.Failure(403, "Only the employee who applied can withdraw a leave request."));
+        }
+
+        var leaveRequest = await _leaveRequestService.GetLeaveRequestAsync(id);
+
+        if (leaveRequest == null)
+        {
+            return NotFound(ApiResponseDto<object>.Failure(404, $"Leave request with ID {id} does not exist."));
+        }
+
+        if (leaveRequest.EmployeeId != loggedInEmployeeId)
+        {
+            return StatusCode(
+                StatusCodes.Status403Forbidden,
+                ApiResponseDto<object>.Failure(403, "You can withdraw only your own leave requests."));
+        }
+
+        var result = await _leaveRequestService.WithdrawLeaveRequestAsync(id);
+
+        return Ok(ApiResponseDto<LeaveRequestDto>.Success(200, "Leave request withdrawn successfully.", result));
+    }
+
+
     // Helper method
     // Gets EmployeeId from the JWT token.
     private bool TryGetLoggedInEmployeeId(

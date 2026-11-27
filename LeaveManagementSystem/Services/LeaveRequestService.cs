@@ -475,6 +475,41 @@ public class LeaveRequestService
         return (await GetLeaveRequestAsync(id))!;
     }
 
+    // Withdraw leave request (by the employee who applied).
+    // Only pending requests can be withdrawn. The request is kept for history with status "Withdrawn".
+    // Balance is not touched: pending requests never deducted any days.
+    // Ownership is checked by the controller before this is called.
+    public async Task<LeaveRequestDto> WithdrawLeaveRequestAsync(int id)
+    {
+        if (id <= 0)
+        {
+            throw new InvalidOperationException(
+                "Leave request ID must be greater than zero.");
+        }
+
+        var leaveRequest = await _context.LeaveRequests
+            .FindAsync(id);
+
+        if (leaveRequest == null)
+        {
+            throw new KeyNotFoundException(
+                $"Leave request with ID {id} does not exist.");
+        }
+
+        if (!string.Equals(leaveRequest.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+        {
+            // e.g. a manager approved or rejected it a moment ago.
+            throw new ConflictException(
+                $"Only pending leave requests can be withdrawn. This request is already {leaveRequest.Status.ToLowerInvariant()}.");
+        }
+
+        leaveRequest.Status = "Withdrawn";
+
+        await _context.SaveChangesAsync();
+
+        return (await GetLeaveRequestAsync(id))!;
+    }
+
     private static int GetRequestedDayCount(DateTime fromDate, DateTime toDate)
     {
         return (toDate.Date - fromDate.Date).Days + 1;

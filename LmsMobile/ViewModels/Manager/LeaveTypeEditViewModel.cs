@@ -79,6 +79,6 @@ public partial class LeaveTypeEditViewModel : BaseViewModel
         });
 
         if (saved)
-            await Shell.Current.GoToAsync("..");
+            await Nav.BackAsync();
     }
 }

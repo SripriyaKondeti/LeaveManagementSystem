@@ -88,6 +88,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<LeaveRequestService>();
 builder.Services.AddScoped<LeaveBalanceService>();
 builder.Services.AddScoped<LeaveTypeService>();
+builder.Services.AddScoped<PasswordResetService>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"];

@@ -1,4 +1,4 @@
-﻿using LeaveManagementSystem.Models;
+using LeaveManagementSystem.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 namespace LeaveManagementSystem.Data;
@@ -20,6 +20,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<LeaveBalance> LeaveBalances { get; set; }
 
     public DbSet<User> Users { get; set; }
+
+    public DbSet<PasswordResetRequest> PasswordResetRequests { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -230,5 +232,17 @@ public class ApplicationDbContext : DbContext
                .WithMany()
                .HasForeignKey(u => u.EmployeeId)
                .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PasswordResetRequest>(entity =>
+        {
+            entity.Property(r => r.Note).HasMaxLength(300);
+            entity.Property(r => r.Status).HasMaxLength(20);
+            entity.Property(r => r.ResolvedBy).HasMaxLength(100);
+            entity.HasIndex(r => new { r.UserId, r.Status });
+            entity.HasOne(r => r.User)
+                  .WithMany()
+                  .HasForeignKey(r => r.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

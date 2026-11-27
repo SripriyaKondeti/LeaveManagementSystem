@@ -16,6 +16,7 @@ public partial class EmployeeDetailViewModel : BaseViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasBalanceNote))] private string? balanceNote;
 
     public bool HasBalanceNote => !string.IsNullOrEmpty(BalanceNote);
+    public bool HasNoHistory => History.Count == 0;
 
     public ObservableCollection<LeaveBalance> Balances { get; } = new();
     public ObservableCollection<LeaveRequest> History { get; } = new();
@@ -42,6 +43,7 @@ public partial class EmployeeDetailViewModel : BaseViewModel
             l.LeaveTypeName = typeNames.GetValueOrDefault(l.LeaveTypeId, "Leave");
             History.Add(l);
         }
+        OnPropertyChanged(nameof(HasNoHistory));
     }
 
     private async Task LoadBalancesAsync()
@@ -62,5 +64,5 @@ public partial class EmployeeDetailViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private Task EditAsync() => Shell.Current.GoToAsync($"employeeedit?id={EmployeeId}");
+    private Task EditAsync() => Nav.GoAsync($"employeeedit?id={EmployeeId}");
 }

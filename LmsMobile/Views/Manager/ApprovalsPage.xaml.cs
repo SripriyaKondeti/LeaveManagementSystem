@@ -17,4 +17,8 @@ public partial class ApprovalsPage : ContentPage
         base.OnAppearing();
         await _vm.LoadAsync();
     }
+
+    // Tapping the text next to the checkbox toggles it too (bigger target).
+    private void OnDateRangeLabelTapped(object? sender, TappedEventArgs e) =>
+        _vm.UseDateRange = !_vm.UseDateRange;
 }

@@ -318,6 +318,43 @@ namespace LeaveManagementSystem.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LeaveManagementSystem.Models.PasswordResetRequest", b =>
+                {
+                    b.Property<int>("PasswordResetRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PasswordResetRequestId"));
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolvedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("PasswordResetRequestId");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("PasswordResetRequests");
+                });
+
             modelBuilder.Entity("LeaveManagementSystem.Models.User", b =>
                 {
                     b.Property<int>("UserId")
@@ -384,6 +421,17 @@ namespace LeaveManagementSystem.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
+                });
+
+            modelBuilder.Entity("LeaveManagementSystem.Models.PasswordResetRequest", b =>
+                {
+                    b.HasOne("LeaveManagementSystem.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("LeaveManagementSystem.Models.User", b =>

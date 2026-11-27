@@ -521,7 +521,8 @@ Maps a status string to a colour: Approved/Active → green, Rejected → red, I
 
 | View | ViewModel | Does | API |
 |---|---|---|---|
-| **LoginPage** (`login`) | LoginViewModel | Username/password, Sign In, auto-login from saved token | `POST api/auth/login` |
+| **LoginPage** (`login`) | LoginViewModel | Username/password, Sign In, auto-login from saved token, *Forgot password?* link | `POST api/auth/login` |
+| **ForgotPasswordPage** (`forgotpassword`) | ForgotPasswordViewModel | Username (carried over from Sign In) and an optional note, *Send request*, then a "Request sent" confirmation | `POST api/auth/forgot-password` |
 
 ### Employee (tab bar `employee`)
 
@@ -545,6 +546,8 @@ Client-side checks before calling the API: leave type chosen, dates in order, no
 | **EmployeeDetailPage** (`employeedetail?id=N`) | EmployeeDetailViewModel | Name/status/email, balances (a note if the employee is inactive), full history with comments, *Edit* | `GET employees/{id}`, `…/leaves`, `GET leavetypes`, `…/leave-balance` |
 | **EmployeeEditPage** (`employeeedit?id=N`, 0 = new) | EmployeeEditViewModel | Code, name, email, department, joining date, Active switch. **New only:** username, password (rules shown), role (Employee/Manager). *Save*; *Deactivate* (existing & active only, with confirmation) | `POST employees`, `PUT employees/{id}`, `DELETE employees/{id}` |
 | **LeaveTypeEditPage** (`leavetypeedit?id=N`, 0 = new) | LeaveTypeEditViewModel | Name, maximum days (1–366), Active switch; warns before changes that rewrite every balance | `GET leavetypes/{id}`, `POST leavetypes`, `PUT leavetypes/{id}` |
+| **PasswordResetsPage** (`passwordresets`, from the Home card that appears only while requests are waiting) | PasswordResetsViewModel | Pending reset requests with who asked, when, and their note; *Set new password* / *Dismiss* | `GET password-resets?status=Pending`, `PUT password-resets/{id}/dismiss` |
+| **ResetPasswordPage** (`resetpassword`) | ResetPasswordViewModel | New + confirm password, *Generate one*, *Show password*; afterwards shows the new password once with *Copy password* | `PUT password-resets/{id}/complete` |
 
 ### Kinds of UI used
 

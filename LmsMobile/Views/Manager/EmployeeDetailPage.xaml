@@ -3,71 +3,81 @@
     x:Class="LmsMobile.Views.Manager.EmployeeDetailPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Manager"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:EmployeeDetailViewModel"
     Style="{StaticResource PageBackground}"
-    Title="Employee">
+    Shell.TabBarIsVisible="False"
+    Title="Employee Details">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Edit" Command="{Binding EditCommand}" />
-    </ContentPage.ToolbarItems>
+    <!-- The header's labelled Back button is the only back control (it asks before discarding edits). -->
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" />
+    </Shell.BackButtonBehavior>
+
+    <Shell.TitleView>
+        <controls:PageHeader Title="Employee Details" BackText="Employee Data" />
+    </Shell.TitleView>
 
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
-            <VerticalStackLayout Padding="18" Spacing="8">
+            <VerticalStackLayout Style="{StaticResource PageContent}" Spacing="8">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start"
+                                   SemanticProperties.Description="Loading" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
-                <Border Style="{StaticResource Card}">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
-                        <Label Text="{Binding Employee.Name}" FontSize="20" FontAttributes="Bold" />
-                        <Label Grid.Column="1" Text="{Binding Employee.StatusText}" Style="{StaticResource Tag}"
-                               BackgroundColor="{Binding Employee.StatusText, Converter={StaticResource StatusColor}}" />
-                        <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Employee.Subtitle}" Style="{StaticResource MutedText}" />
-                        <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Employee.Email}" />
-                        <Label Grid.Row="3" Grid.ColumnSpan="2"
+                <!-- Header card -->
+                <Border Style="{StaticResource Card}" Padding="20">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="2">
+                        <Border Grid.RowSpan="4" Style="{StaticResource Avatar}" WidthRequest="56" HeightRequest="56" VerticalOptions="Start"
+                                AutomationProperties.IsInAccessibleTree="False">
+                            <Label Text="{Binding Employee.Initial}" Style="{StaticResource AvatarText}" FontSize="22" />
+                        </Border>
+
+                        <HorizontalStackLayout Grid.Column="1" Spacing="10">
+                            <Label Text="{Binding Employee.Name}" Style="{StaticResource CardTitle}" FontSize="20"
+                                   VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                            <controls:StatusPill Text="{Binding Employee.StatusText}" />
+                        </HorizontalStackLayout>
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding Employee.Subtitle}" Style="{StaticResource MutedText}" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding Employee.Email}" Margin="0,6,0,0" />
+                        <Label Grid.Row="3" Grid.Column="1"
                                Text="{Binding Employee.JoiningDate, StringFormat='Joined {0:dd MMM yyyy}'}" Style="{StaticResource MutedText}" />
+
+                        <Button Grid.Column="2" Grid.RowSpan="2" Text="Edit" Style="{StaticResource SecondaryButton}"
+                                VerticalOptions="Start" Command="{Binding EditCommand}"
+                                SemanticProperties.Description="Edit employee" />
                     </Grid>
                 </Border>
 
-                <Label Text="Leave balance" FontAttributes="Bold" FontSize="17" Margin="0,8,0,0" />
-                <Label Text="{Binding BalanceNote}" IsVisible="{Binding HasBalanceNote}"
-                       Style="{StaticResource MutedText}" />
+                <Label Text="Leave balance" Style="{StaticResource SectionTitle}" />
+                <Label Text="{Binding BalanceNote}" IsVisible="{Binding HasBalanceNote}" Style="{StaticResource MutedText}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Balances}" Spacing="0">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="m:LeaveBalance">
-                            <Border Style="{StaticResource Card}">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="{Binding LeaveType}" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" FontAttributes="Bold" VerticalOptions="Center">
-                                        <Label.Text>
-                                            <MultiBinding StringFormat="{}{0} left / {1} total · {2} used">
-                                                <Binding Path="RemainingDays" />
-                                                <Binding Path="TotalDays" />
-                                                <Binding Path="UsedDays" />
-                                            </MultiBinding>
-                                        </Label.Text>
-                                    </Label>
+                            <Border Style="{StaticResource Card}" Padding="16,12" SemanticProperties.Description="{Binding SpokenText}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Label Text="{Binding LeaveType}" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource MutedText}" VerticalOptions="Center" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
-                <Label Text="Leave history" FontAttributes="Bold" FontSize="17" Margin="0,8,0,0" />
+                <Label Text="Leave history" Style="{StaticResource SectionTitle}" />
+                <Label Text="No leave requests yet." Style="{StaticResource MutedText}" IsVisible="{Binding HasNoHistory}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}" Spacing="0">
-                    <BindableLayout.EmptyView>
-                        <Label Text="No leave requests yet." Style="{StaticResource MutedText}" />
-                    </BindableLayout.EmptyView>
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="m:LeaveRequest">
                             <Border Style="{StaticResource Card}">
                                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
-                                    <Label Text="{Binding LeaveTypeName}" FontAttributes="Bold" />
-                                    <Label Grid.Column="1" Text="{Binding Status}" Style="{StaticResource Tag}"
-                                           BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}" />
+                                    <Label Text="{Binding LeaveTypeName}" Style="{StaticResource CardTitle}" />
+                                    <controls:StatusPill Grid.Column="1" Text="{Binding Status}" />
                                     <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DateRange}" />
-                                    <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Reason}" Style="{StaticResource MutedText}" />
+                                    <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Reason}" Style="{StaticResource MutedText}"
+                                           LineBreakMode="WordWrap" />
                                     <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding CommentText}" FontAttributes="Italic"
                                            IsVisible="{Binding HasComments}" />
                                 </Grid>
@@ -75,8 +85,6 @@
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
-
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>

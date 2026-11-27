@@ -3,49 +3,64 @@
     x:Class="LmsMobile.Views.Staff.EmployeeHomePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Staff"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:EmployeeHomeViewModel"
     Style="{StaticResource PageBackground}"
     Title="Home">
 
+    <Shell.TitleView>
+        <controls:PageHeader Title="Home" />
+    </Shell.TitleView>
+
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
-            <VerticalStackLayout Padding="18" Spacing="10">
-                <Label Text="{Binding Greeting}" FontSize="24" FontAttributes="Bold" />
-                <Label Text="Your leave balance" Style="{StaticResource MutedText}" />
+            <VerticalStackLayout Style="{StaticResource PageContent}" Spacing="12">
+                <Label Text="{Binding Greeting}" Style="{StaticResource PageHeading}" />
 
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start"
+                                   SemanticProperties.Description="Loading" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
+                <!-- Pending requests: opens My Requests filtered to Pending -->
+                <Border Style="{StaticResource TapCard}" Margin="0,6,0,0"
+                        SemanticProperties.Description="{Binding PendingCount, StringFormat='{0} requests waiting for approval'}"
+                        SemanticProperties.Hint="Opens My Requests filtered to pending">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenPendingCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningOnDark}}" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="0">
+                            <Label Text="{Binding PendingCount}" Style="{StaticResource StatWarning}" />
+                            <Label Text="Requests waiting for approval" Style="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Style="{StaticResource Chevron}" />
+                    </Grid>
+                </Border>
+
+                <Label Text="Your leave balance" Style="{StaticResource SectionTitle}" />
+                <Label Text="No leave balances yet." Style="{StaticResource MutedText}" IsVisible="{Binding NoBalances}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Balances}" Spacing="0">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="m:LeaveBalance">
-                            <Border Style="{StaticResource Card}">
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                                    <Label Text="{Binding LeaveType}" FontAttributes="Bold" FontSize="16" />
-                                    <Label Grid.Row="1" Text="{Binding OfTotal}" Style="{StaticResource MutedText}" />
-                                    <Label Grid.Column="1" Grid.RowSpan="2" Text="{Binding RemainingDays}"
-                                           FontSize="34" FontAttributes="Bold" VerticalOptions="Center"
-                                           TextColor="{StaticResource Primary}" />
+                            <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding SpokenText}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding LeaveType}" Style="{StaticResource CardTitle}" />
+                                        <Label Text="{Binding OfTotal}" Style="{StaticResource MutedText}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="0">
+                                        <Label Text="{Binding RemainingDays}" Style="{StaticResource StatValue}" HorizontalOptions="End" />
+                                        <Label Text="days left" Style="{StaticResource MutedText}" FontSize="12" HorizontalOptions="End" />
+                                    </VerticalStackLayout>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
-
-                <Label Text="No leave balances yet." Style="{StaticResource MutedText}"
-                       IsVisible="{Binding NoBalances}" />
-
-                <Border Style="{StaticResource Card}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Requests waiting for approval" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="{Binding PendingCount}" FontSize="28"
-                               FontAttributes="Bold" TextColor="{StaticResource Warning}" />
-                    </Grid>
-                </Border>
-
-                <Button Text="Request Leave" Command="{Binding RequestLeaveCommand}" Margin="0,8,0,0" />
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>

@@ -53,6 +53,16 @@ public class ApiClient
     public Task DeleteAsync(string url) =>
         SendAsync<object>(new HttpRequestMessage(HttpMethod.Delete, url));
 
+    // Used only when the server sent no message of its own (the API's own errors always carry one).
+    // A bare 404/405 means the server does not have this action at all, e.g. an older API version.
+    private static string FallbackMessage(HttpStatusCode status) => (int)status switch
+    {
+        404 or 405 => "This action isn't available on the server. Please make sure the latest version of the API is running.",
+        403 => "You don't have permission to do that.",
+        >= 500 => "The server ran into a problem. Please try again in a moment.",
+        _ => $"Something went wrong (error {(int)status}). Please try again."
+    };
+
     private async Task<T> SendAsync<T>(HttpRequestMessage request)
     {
         HttpResponseMessage response;
@@ -98,7 +108,7 @@ public class ApiClient
                     ? string.Join("\n", body.Errors.SelectMany(e => e.Value))
                     : !string.IsNullOrWhiteSpace(body?.Message)
                         ? body!.Message
-                        : $"Request failed ({(int)response.StatusCode}).";
+                        : FallbackMessage(response.StatusCode);
                 throw new ApiException((int)response.StatusCode, message);
             }
 

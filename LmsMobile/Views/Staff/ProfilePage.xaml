@@ -3,39 +3,140 @@
     x:Class="LmsMobile.Views.Staff.ProfilePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Staff"
     x:DataType="vm:ProfileViewModel"
     Style="{StaticResource PageBackground}"
-    Title="Profile">
+    Shell.TabBarIsVisible="False"
+    Title="My Profile">
+
+    <!-- The header's labelled Back button is the only back control (it asks before discarding edits). -->
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" />
+    </Shell.BackButtonBehavior>
+
+    <Shell.TitleView>
+        <controls:PageHeader Title="My Profile" BackText="Back" />
+    </Shell.TitleView>
 
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
-            <VerticalStackLayout Padding="18" Spacing="8">
-                <Label Text="Name" FontAttributes="Bold" />
-                <Entry Text="{Binding Name}" MaxLength="150" />
-                <Label Text="Email" FontAttributes="Bold" />
-                <Entry Text="{Binding Email}" Keyboard="Email" MaxLength="254" />
-                <Label Text="Department" FontAttributes="Bold" />
-                <Entry Text="{Binding Department}" MaxLength="150" />
+            <VerticalStackLayout Style="{StaticResource PageContent}" Spacing="6" MaximumWidthRequest="600">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start"
+                                   SemanticProperties.Description="Loading" />
 
-                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="16">
-                        <Label Text="Employee code" Style="{StaticResource MutedText}" />
-                        <Label Grid.Column="1" Text="{Binding Profile.EmployeeCode}" />
-                        <Label Grid.Row="1" Text="Joining date" Style="{StaticResource MutedText}" />
-                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding Profile.JoiningDate, StringFormat='{0:dd MMM yyyy}'}" />
-                        <Label Grid.Row="2" Text="Status" Style="{StaticResource MutedText}" />
-                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding Profile.StatusText}" />
-                    </Grid>
+                <!-- Who you are: plain header, no card -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="4,4,0,10">
+                    <Border Style="{StaticResource Avatar}" WidthRequest="60" HeightRequest="60"
+                            AutomationProperties.IsInAccessibleTree="False">
+                        <Label Text="{Binding Profile.Initial}" Style="{StaticResource AvatarText}" FontSize="24" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                        <Label Text="{Binding Profile.Name}" Style="{StaticResource PageHeading}" FontSize="22" />
+                        <Label Text="{Binding Profile.Email}" Style="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- ===== Editable ===== -->
+                <Label Text="Personal details" Style="{StaticResource SectionTitle}" Margin="4,6,0,0" />
+                <Border Style="{StaticResource Card}" Padding="20,4">
+                    <VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,40" ColumnSpacing="12" Padding="0,12">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Name" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Name}" Style="{StaticResource FieldValue}"
+                                       IsVisible="{Binding IsEditingName, Converter={StaticResource Not}}" />
+                                <Entry x:Name="NameEntry" Text="{Binding Name}" MaxLength="150" IsVisible="{Binding IsEditingName}"
+                                       SemanticProperties.Description="Name" />
+                            </VerticalStackLayout>
+                            <ImageButton Grid.Column="1" Style="{StaticResource EditIconButton}"
+                                         Command="{Binding EditFieldCommand}" CommandParameter="Name"
+                                         IsVisible="{Binding IsEditingName, Converter={StaticResource Not}}"
+                                         SemanticProperties.Description="Edit name" />
+                        </Grid>
+                        <BoxView Style="{StaticResource RowDivider}" />
+
+                        <Grid ColumnDefinitions="*,40" ColumnSpacing="12" Padding="0,12">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Email" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Email}" Style="{StaticResource FieldValue}"
+                                       IsVisible="{Binding IsEditingEmail, Converter={StaticResource Not}}" />
+                                <Entry x:Name="EmailEntry" Text="{Binding Email}" Keyboard="Email" MaxLength="254" IsSpellCheckEnabled="False"
+                                       IsVisible="{Binding IsEditingEmail}" SemanticProperties.Description="Email" />
+                            </VerticalStackLayout>
+                            <ImageButton Grid.Column="1" Style="{StaticResource EditIconButton}"
+                                         Command="{Binding EditFieldCommand}" CommandParameter="Email"
+                                         IsVisible="{Binding IsEditingEmail, Converter={StaticResource Not}}"
+                                         SemanticProperties.Description="Edit email" />
+                        </Grid>
+                        <BoxView Style="{StaticResource RowDivider}" />
+
+                        <Grid ColumnDefinitions="*,40" ColumnSpacing="12" Padding="0,12">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Department" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Department}" Style="{StaticResource FieldValue}"
+                                       IsVisible="{Binding IsEditingDepartment, Converter={StaticResource Not}}" />
+                                <Entry x:Name="DepartmentEntry" Text="{Binding Department}" MaxLength="150"
+                                       IsVisible="{Binding IsEditingDepartment}" SemanticProperties.Description="Department" />
+                            </VerticalStackLayout>
+                            <ImageButton Grid.Column="1" Style="{StaticResource EditIconButton}"
+                                         Command="{Binding EditFieldCommand}" CommandParameter="Department"
+                                         IsVisible="{Binding IsEditingDepartment, Converter={StaticResource Not}}"
+                                         SemanticProperties.Description="Edit department" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </Border>
 
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
-                <Button Text="Save changes" Command="{Binding SaveCommand}" Margin="0,8,0,0" />
-                <Button Text="Sign Out" Command="{Binding SignOutCommand}"
-                        BackgroundColor="Transparent" TextColor="{StaticResource Danger}"
-                        BorderColor="{StaticResource Danger}" BorderWidth="1" />
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <!-- Shown only while a field is open. Save is enabled once something actually changed. -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding IsEditing}" Margin="0,6,0,0">
+                    <Button Text="Discard changes" Command="{Binding DiscardCommand}" Style="{StaticResource SecondaryButton}"
+                            FontSize="15" MinimumHeightRequest="48"
+                            SemanticProperties.Hint="Puts your details back to the saved values" />
+                    <Button Grid.Column="1" Text="Save changes" Command="{Binding SaveCommand}"
+                            Style="{StaticResource PrimaryButton}" Margin="0" />
+                </Grid>
+
+                <!-- ===== Read-only: same row format, no edit option ===== -->
+                <Grid ColumnDefinitions="*,Auto" Margin="4,14,0,0">
+                    <Label Text="Employment details" Style="{StaticResource SectionTitle}" Margin="0" />
+                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center" Margin="0,0,4,0">
+                        <Image Style="{StaticResource LockIcon}" WidthRequest="14" HeightRequest="14"
+                               AutomationProperties.IsInAccessibleTree="False" />
+                        <Label Text="Managed by your manager" Style="{StaticResource FieldCaption}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Grid>
+                <Border Style="{StaticResource Card}" Padding="20,4">
+                    <VerticalStackLayout>
+                        <Grid Padding="0,12"
+                              SemanticProperties.Description="{Binding Profile.EmployeeCode, StringFormat='Employee code: {0}. Read only.'}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Employee code" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Profile.EmployeeCode}" Style="{StaticResource FieldValue}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <BoxView Style="{StaticResource RowDivider}" />
+
+                        <Grid Padding="0,12"
+                              SemanticProperties.Description="{Binding Profile.JoiningDate, StringFormat='Joining date: {0:dd MMMM yyyy}. Read only.'}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Joining date" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Profile.JoiningDate, StringFormat='{0:dd MMM yyyy}'}" Style="{StaticResource FieldValue}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <BoxView Style="{StaticResource RowDivider}" />
+
+                        <Grid Padding="0,12" ColumnDefinitions="*,Auto"
+                              SemanticProperties.Description="{Binding Profile.StatusText, StringFormat='Status: {0}. Read only.'}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Status" Style="{StaticResource FieldCaption}" />
+                                <Label Text="{Binding Profile.StatusText}" Style="{StaticResource FieldValue}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>

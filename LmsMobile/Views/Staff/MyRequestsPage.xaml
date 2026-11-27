@@ -3,38 +3,136 @@
     x:Class="LmsMobile.Views.Staff.MyRequestsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Staff"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:MyRequestsViewModel"
     Style="{StaticResource PageBackground}"
     Title="My Requests">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="18,12,18,0">
-        <Picker Title="Filter by status" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
-        <Label Grid.Row="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+    <Shell.TitleView>
+        <controls:PageHeader Title="My Requests" />
+    </Shell.TitleView>
 
-        <RefreshView Grid.Row="2" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
-            <CollectionView ItemsSource="{Binding Requests}">
-                <CollectionView.EmptyView>
-                    <Label Text="No leave requests to show." Style="{StaticResource MutedText}"
-                           HorizontalOptions="Center" Margin="0,40" />
-                </CollectionView.EmptyView>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="m:LeaveRequest">
-                        <Border Style="{StaticResource Card}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
-                                <Label Text="{Binding LeaveTypeName}" FontAttributes="Bold" FontSize="16" />
-                                <Label Grid.Column="1" Text="{Binding Status}" Style="{StaticResource Tag}"
-                                       BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}" />
-                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DateRange}" />
-                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Reason}" Style="{StaticResource MutedText}" />
-                                <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding CommentText}" FontAttributes="Italic"
-                                       IsVisible="{Binding HasComments}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Style="{StaticResource PageContent}" Padding="20,16,20,0" RowSpacing="8"
+          MaximumWidthRequest="1200">
+        <SearchBar Placeholder="Search type, reason, status, month or days"
+                   SemanticProperties.Description="Search requests by type, reason, status, month or number of days"
+                   Text="{Binding SearchText}" />
+
+        <!-- Filters. Each picker has a visible label because its title disappears once a value is chosen. -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12" Margin="0">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="0">
+                        <Label Text="Status" Style="{StaticResource MutedText}" FontSize="12" />
+                        <Picker SemanticProperties.Description="Filter by status"
+                                ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" Spacing="0">
+                        <Label Text="Leave type" Style="{StaticResource MutedText}" FontSize="12" />
+                        <Picker SemanticProperties.Description="Filter by leave type"
+                                ItemsSource="{Binding LeaveTypeOptions}" SelectedItem="{Binding SelectedLeaveType}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="2" Spacing="0">
+                        <Label Text="Sort by" Style="{StaticResource MutedText}" FontSize="12" />
+                        <Picker SemanticProperties.Description="Sort order"
+                                ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <FlexLayout Wrap="Wrap" AlignItems="Center">
+                    <CheckBox IsChecked="{Binding UseDateRange}" SemanticProperties.Description="Only show requests between two dates" />
+                    <Label Text="Only between" VerticalOptions="Center" Margin="0,0,8,0">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnDateRangeLabelTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <DatePicker Date="{Binding RangeFrom}" IsEnabled="{Binding UseDateRange}" Format="dd MMM yyyy"
+                                SemanticProperties.Description="Start of date range" />
+                    <Label Text="and" VerticalOptions="Center" Margin="8,0" />
+                    <DatePicker Date="{Binding RangeTo}" IsEnabled="{Binding UseDateRange}" Format="dd MMM yyyy"
+                                SemanticProperties.Description="End of date range" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <Label Text="{Binding ResultText}" Style="{StaticResource MutedText}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Clear filters" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFiltersCommand}"
+                    IsVisible="{Binding HasFilters}" />
+        </Grid>
+
+        <Label Grid.Row="3" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <!-- Requests as a table. Scrolls sideways on narrow screens so columns never squash. -->
+        <RefreshView Grid.Row="4" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+            <ScrollView Orientation="Both">
+                <Border Style="{StaticResource Card}" Padding="0" MinimumWidthRequest="1100" Margin="0,4,0,24"
+                        VerticalOptions="Start">
+                    <VerticalStackLayout>
+                        <!-- Header row -->
+                        <Grid ColumnDefinitions="140,120,120,60,110,110,*,120,200" ColumnSpacing="12" Padding="16,12"
+                              BackgroundColor="{AppThemeBinding Light={StaticResource TonalLight}, Dark={StaticResource TonalDark}}">
+                            <Grid.Resources>
+                                <Style TargetType="Label">
+                                    <Setter Property="FontAttributes" Value="Bold" />
+                                    <Setter Property="FontSize" Value="14" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource White}}" />
+                                    <Setter Property="VerticalOptions" Value="Center" />
+                                </Style>
+                            </Grid.Resources>
+                            <Label Text="Leave type" />
+                            <Label Grid.Column="1" Text="From" />
+                            <Label Grid.Column="2" Text="To" />
+                            <Label Grid.Column="3" Text="Days" HorizontalTextAlignment="Center" />
+                            <Label Grid.Column="4" Text="Status" />
+                            <Label Grid.Column="5" Text="Action" />
+                            <Label Grid.Column="6" Text="Reason" />
+                            <Label Grid.Column="7" Text="Applied on" />
+                            <Label Grid.Column="8" Text="Manager comments" />
+                        </Grid>
+
+                        <!-- Data rows -->
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Requests}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="m:LeaveRequest">
+                                    <Grid ColumnDefinitions="140,120,120,60,110,110,*,120,200" ColumnSpacing="12" Padding="16,12"
+                                          SemanticProperties.Description="{Binding .}">
+                                        <Grid.Triggers>
+                                            <DataTrigger TargetType="Grid" Binding="{Binding IsAlternate}" Value="True">
+                                                <Setter Property="BackgroundColor"
+                                                        Value="{AppThemeBinding Light={StaticResource PageLight}, Dark={StaticResource CardHoverDark}}" />
+                                            </DataTrigger>
+                                        </Grid.Triggers>
+                                        <Label Text="{Binding LeaveTypeName}" FontAttributes="Bold" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding FromText}" VerticalOptions="Center" />
+                                        <Label Grid.Column="2" Text="{Binding ToText}" VerticalOptions="Center" />
+                                        <Label Grid.Column="3" Text="{Binding Days}" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                                        <controls:StatusPill Grid.Column="4" Text="{Binding Status}" />
+                                        <!-- Only pending requests can be withdrawn; others show a dash. -->
+                                        <Button Grid.Column="5" Text="Withdraw" Style="{StaticResource DangerOutlineButton}"
+                                                Padding="10,4" FontSize="13" HorizontalOptions="Start" VerticalOptions="Center"
+                                                IsVisible="{Binding CanWithdraw}"
+                                                SemanticProperties.Description="{Binding LeaveTypeName, StringFormat='Withdraw {0} request'}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MyRequestsViewModel}}, Path=WithdrawCommand, x:DataType=vm:MyRequestsViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                        <Label Grid.Column="5" Text="—" VerticalOptions="Center" Style="{StaticResource MutedText}"
+                                               IsVisible="{Binding CanWithdraw, Converter={StaticResource Not}}" />
+                                        <Label Grid.Column="6" Text="{Binding Reason}" LineBreakMode="WordWrap" VerticalOptions="Center" />
+                                        <Label Grid.Column="7" Text="{Binding AppliedText}" VerticalOptions="Center" />
+                                        <Label Grid.Column="8" Text="{Binding CommentsOrDash}" FontAttributes="Italic"
+                                               LineBreakMode="WordWrap" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Label Text="No leave requests match these filters." Style="{StaticResource MutedText}"
+                               IsVisible="{Binding HasNoRequests}" HorizontalOptions="Center" Margin="0,30" />
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
         </RefreshView>
     </Grid>
 </ContentPage>

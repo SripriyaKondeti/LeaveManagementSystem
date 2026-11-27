@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using LeaveManagementSystem.Data;
@@ -18,14 +18,17 @@ public class AuthService
     private readonly ApplicationDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly PasswordHasher<User> _passwordHasher;
+    private readonly PasswordResetService _passwordResetService;
 
     public AuthService(
         ApplicationDbContext context,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        PasswordResetService passwordResetService)
     {
         _context = context;
         _configuration = configuration;
         _passwordHasher = new PasswordHasher<User>();
+        _passwordResetService = passwordResetService;
     }
 
     public async Task<LoginResponseDto> LoginAsync(LoginDto loginDto)
@@ -68,6 +71,9 @@ public class AuthService
             throw new UnauthorizedAccessException(
                 "Your account is inactive. Please contact your manager.");
         }
+
+        // The user remembered their password, so an open "forgot password" request is no longer needed.
+        await _passwordResetService.CancelPendingForUserAsync(user.UserId);
 
         // Generate JWT
         var token = GenerateJwtToken(user);

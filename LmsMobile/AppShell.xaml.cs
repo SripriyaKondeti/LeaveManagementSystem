@@ -17,6 +17,11 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("employeedetail", typeof(EmployeeDetailPage));
         Routing.RegisterRoute("employeeedit", typeof(EmployeeEditPage));
         Routing.RegisterRoute("leavetypeedit", typeof(LeaveTypeEditPage));
+        Routing.RegisterRoute("leaverequests", typeof(LeaveRequestsPage));
+        Routing.RegisterRoute("profile", typeof(ProfilePage)); // opened from the profile icon, not a tab
+        Routing.RegisterRoute("passwordresets", typeof(PasswordResetsPage));
+        Routing.RegisterRoute("resetpassword", typeof(ResetPasswordPage));
+        Routing.RegisterRoute("forgotpassword", typeof(Views.ForgotPasswordPage)); // opened from Sign In
     }
 
     // Only the tabs of the signed-in role are ever created.
@@ -52,10 +57,9 @@ public partial class AppShell : Shell
         Route = EmployeeBarRoute,
         Items =
         {
-            Tab<EmployeeHomePage>("Home", "employeehome"),
-            Tab<RequestLeavePage>("Request Leave", "requestleave"),
-            Tab<MyRequestsPage>("My Requests", "myrequests"),
-            Tab<ProfilePage>("Profile", "profile")
+            Tab<EmployeeHomePage>("Home", "employeehome", "tab_home.png"),
+            Tab<RequestLeavePage>("Apply Leave", "requestleave", "tab_apply.png"),
+            Tab<MyRequestsPage>("My Requests", "myrequests", "tab_requests.png")
         }
     };
 
@@ -64,17 +68,18 @@ public partial class AppShell : Shell
         Route = ManagerBarRoute,
         Items =
         {
-            Tab<ManagerHomePage>("Home", "managerhome"),
-            Tab<TeamPage>("Team", "team"),
-            Tab<ApprovalsPage>("Approvals", "approvals"),
-            Tab<LeaveTypesPage>("Leave Types", "leavetypes")
+            Tab<ManagerHomePage>("Home", "managerhome", "tab_home.png"),
+            Tab<TeamPage>("Employee Data", "team", "tab_team.png"),
+            Tab<ApprovalsPage>("Leave Requests", "approvals", "tab_approvals.png"),
+            Tab<LeaveTypesPage>("Leave Types", "leavetypes", "tab_leavetypes.png")
         }
     };
 
-    private static ShellContent Tab<TPage>(string title, string route) where TPage : Page => new()
+    private static ShellContent Tab<TPage>(string title, string route, string icon) where TPage : Page => new()
     {
         Title = title,
         Route = route,
+        Icon = icon,
         ContentTemplate = new DataTemplate(typeof(TPage))
     };
 }

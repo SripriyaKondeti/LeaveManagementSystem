@@ -3,35 +3,56 @@
     x:Class="LmsMobile.Views.Staff.RequestLeavePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Staff"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:RequestLeaveViewModel"
     Style="{StaticResource PageBackground}"
-    Title="Request Leave">
+    Title="Apply Leave">
+
+    <Shell.TitleView>
+        <controls:PageHeader Title="Apply Leave" />
+    </Shell.TitleView>
 
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
-            <VerticalStackLayout Padding="18" Spacing="8">
-                <Label Text="Leave type" FontAttributes="Bold" />
-                <Picker ItemsSource="{Binding LeaveTypes}" ItemDisplayBinding="{Binding LeaveTypeName, x:DataType=m:LeaveType}"
-                        SelectedItem="{Binding SelectedLeaveType}" Title="Choose a leave type" />
+            <VerticalStackLayout Style="{StaticResource PageContent}" Spacing="8" MaximumWidthRequest="640">
+                <Label Text="New leave request" Style="{StaticResource PageHeading}" />
+                <Label Text="Your request stays pending until a manager approves or rejects it." Style="{StaticResource MutedText}" />
 
-                <Label Text="From" FontAttributes="Bold" />
-                <DatePicker Date="{Binding FromDate}" MinimumDate="{Binding Today}" />
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="20">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Leave type" Style="{StaticResource FieldLabel}" Margin="0" />
+                        <Picker SemanticProperties.Description="Leave type" ItemsSource="{Binding LeaveTypes}"
+                                ItemDisplayBinding="{Binding LeaveTypeName, x:DataType=m:LeaveType}"
+                                SelectedItem="{Binding SelectedLeaveType}" Title="{OnPlatform Default='Choose a leave type', WinUI={x:Null}}" />
 
-                <Label Text="To" FontAttributes="Bold" />
-                <DatePicker Date="{Binding ToDate}" MinimumDate="{Binding FromDate}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="From" Style="{StaticResource FieldLabel}" />
+                                <DatePicker SemanticProperties.Description="From date" Date="{Binding FromDate}"
+                                            MinimumDate="{Binding Today}" Format="dd MMM yyyy" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="To" Style="{StaticResource FieldLabel}" />
+                                <DatePicker SemanticProperties.Description="To date" Date="{Binding ToDate}"
+                                            MinimumDate="{Binding FromDate}" Format="dd MMM yyyy" />
+                            </VerticalStackLayout>
+                        </Grid>
 
-                <Label Text="{Binding DayCountText}" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                        <Label Text="{Binding DayCountText}" Style="{StaticResource AccentText}" Margin="0,4,0,0" />
 
-                <Label Text="Reason" FontAttributes="Bold" />
-                <Editor Text="{Binding Reason}" MaxLength="500" HeightRequest="110" Placeholder="Why do you need leave?" />
-                <Label Text="{Binding ReasonCounter}" HorizontalOptions="End" Style="{StaticResource MutedText}" />
+                        <Label Text="Reason" Style="{StaticResource FieldLabel}" />
+                        <Editor SemanticProperties.Description="Reason" Text="{Binding Reason}" MaxLength="500"
+                                HeightRequest="120" Placeholder="Briefly describe why you need leave" AutoSize="Disabled" />
+                        <Label Text="{Binding ReasonCounter}" HorizontalOptions="End" Style="{StaticResource MutedText}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
 
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
-                <Button Text="Submit" Command="{Binding SubmitCommand}" />
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <Button Text="Submit request" Command="{Binding SubmitCommand}" Style="{StaticResource PrimaryButton}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="Submitting" />
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>

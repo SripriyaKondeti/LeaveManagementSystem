@@ -14,6 +14,14 @@ public abstract partial class BaseViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    // Screen readers read errors out loud as soon as they appear.
+    partial void OnErrorMessageChanged(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return;
+        try { SemanticScreenReader.Default.Announce(value); }
+        catch (Exception) { /* Not supported on every platform. */ }
+    }
+
     // Override to fetch the data a screen needs.
     protected virtual Task LoadCoreAsync() => Task.CompletedTask;
 
@@ -46,8 +54,10 @@ public abstract partial class BaseViewModel : ObservableObject
         {
             ErrorMessage = ex.Message;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // Log the real cause so a generic message can still be diagnosed (Output window in Visual Studio).
+            System.Diagnostics.Debug.WriteLine($"[{GetType().Name}] {ex}");
             ErrorMessage = "Something went wrong. Please try again.";
         }
         finally

@@ -90,6 +90,6 @@ public partial class RequestLeaveViewModel : BaseViewModel
         SelectedLeaveType = null;
 
         await Shell.Current.DisplayAlertAsync("Submitted", "Your leave request is pending approval.", "OK");
-        await Shell.Current.GoToAsync("//myrequests");
+        await Nav.GoAsync("//myrequests?status=All");
     });
 }

@@ -3,67 +3,116 @@
     x:Class="LmsMobile.Views.Manager.ManagerHomePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Manager"
     x:DataType="vm:ManagerHomeViewModel"
     Style="{StaticResource PageBackground}"
     Title="Home">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Sign Out" Command="{Binding SignOutCommand}" />
-    </ContentPage.ToolbarItems>
+    <Shell.TitleView>
+        <controls:PageHeader Title="Home" />
+    </Shell.TitleView>
 
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
-            <VerticalStackLayout Padding="18" Spacing="10">
-                <Label Text="Overview" FontSize="24" FontAttributes="Bold" />
+            <VerticalStackLayout Style="{StaticResource PageContent}" Spacing="12">
+                <Label Text="{Binding Greeting}" Style="{StaticResource PageHeading}" />
+                <Label Text="Here is today's overview. Select a card to see details." Style="{StaticResource MutedText}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start"
+                                   SemanticProperties.Description="Loading" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                    <Border Style="{StaticResource Card}" Margin="0">
+                <!-- Only shown while someone is waiting for a new password -->
+                <Border Style="{StaticResource TapCard}" Margin="0,6,0,0" IsVisible="{Binding HasPasswordResets}"
+                        AutomationId="PasswordResetsCard"
+                        SemanticProperties.Description="{Binding PasswordResetsText}"
+                        SemanticProperties.Hint="Opens password reset requests">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenPasswordResetsCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Info}, Dark={StaticResource InfoOnDark}}" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="0">
+                            <Label Text="{Binding PasswordResetsText}" FontFamily="OpenSansSemibold" FontSize="16" />
+                            <Label Text="Employees who forgot their password are waiting for a new one." Style="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Style="{StaticResource Chevron}" />
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12" Margin="0,6,0,0">
+                    <!-- Active employees -->
+                    <Border Style="{StaticResource TapCard}" Margin="0"
+                            SemanticProperties.Description="{Binding Summary.ActiveEmployees, StringFormat='{0} active employees', TargetNullValue='Active employees'}"
+                            SemanticProperties.Hint="Opens Employee Data">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenTeamCommand}" />
                         </Border.GestureRecognizers>
-                        <VerticalStackLayout>
-                            <Label Text="Employees" Style="{StaticResource MutedText}" />
-                            <Label Text="{Binding Summary.ActiveEmployees}" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
-                            <Label Text="{Binding Summary.TotalEmployees, StringFormat='active of {0}'}" Style="{StaticResource MutedText}" />
-                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="0">
+                                <Label Text="{Binding Summary.ActiveEmployees, TargetNullValue='–'}" Style="{StaticResource StatValue}" />
+                                <Label Text="Active employees" Style="{StaticResource MutedText}" />
+                                <Label Text="{Binding Summary.TotalEmployees, StringFormat='of {0} in total', TargetNullValue=' '}"
+                                       Style="{StaticResource MutedText}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" />
+                        </Grid>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0">
+                    <!-- Pending -->
+                    <Border Grid.Column="1" Style="{StaticResource TapCard}" Margin="0"
+                            SemanticProperties.Description="{Binding Summary.PendingRequests, StringFormat='{0} pending requests', TargetNullValue='Pending requests'}"
+                            SemanticProperties.Hint="Opens Leave Requests">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenApprovalsCommand}" />
                         </Border.GestureRecognizers>
-                        <VerticalStackLayout>
-                            <Label Text="Pending requests" Style="{StaticResource MutedText}" />
-                            <Label Text="{Binding Summary.PendingRequests}" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Warning}" />
-                            <Label Text="tap to review" Style="{StaticResource MutedText}" />
-                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningOnDark}}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="0">
+                                <Label Text="{Binding Summary.PendingRequests, TargetNullValue='–'}" Style="{StaticResource StatWarning}" />
+                                <Label Text="Pending requests" Style="{StaticResource MutedText}" />
+                                <Label Text="Waiting for your decision" Style="{StaticResource MutedText}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" />
+                        </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0">
-                        <VerticalStackLayout>
-                            <Label Text="Approved" Style="{StaticResource MutedText}" />
-                            <Label Text="{Binding Summary.ApprovedRequests}" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Success}" />
-                        </VerticalStackLayout>
+                    <!-- Approved -->
+                    <Border Grid.Row="1" Style="{StaticResource TapCard}" Margin="0"
+                            SemanticProperties.Description="{Binding Summary.ApprovedRequests, StringFormat='{0} approved requests', TargetNullValue='Approved requests'}"
+                            SemanticProperties.Hint="Opens the approved requests list">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenApprovedCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Success}, Dark={StaticResource SuccessOnDark}}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="0">
+                                <Label Text="{Binding Summary.ApprovedRequests, TargetNullValue='–'}" Style="{StaticResource StatSuccess}" />
+                                <Label Text="Approved" Style="{StaticResource MutedText}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" />
+                        </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="0">
-                        <VerticalStackLayout>
-                            <Label Text="Rejected" Style="{StaticResource MutedText}" />
-                            <Label Text="{Binding Summary.RejectedRequests}" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Danger}" />
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}" Margin="0">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="Leave days taken" VerticalOptions="Center" />
-                            <Label Grid.Column="1" Text="{Binding Summary.TotalLeavesTaken}" FontSize="28" FontAttributes="Bold" />
+                    <!-- Rejected -->
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource TapCard}" Margin="0"
+                            SemanticProperties.Description="{Binding Summary.RejectedRequests, StringFormat='{0} rejected requests', TargetNullValue='Rejected requests'}"
+                            SemanticProperties.Hint="Opens the rejected requests list">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenRejectedCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView Style="{StaticResource AccentBar}" Color="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerOnDark}}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="0">
+                                <Label Text="{Binding Summary.RejectedRequests, TargetNullValue='–'}" Style="{StaticResource StatDanger}" />
+                                <Label Text="Rejected" Style="{StaticResource MutedText}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" />
                         </Grid>
                     </Border>
                 </Grid>
-
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>

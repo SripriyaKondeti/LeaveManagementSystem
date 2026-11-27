@@ -44,6 +44,7 @@ public partial class EmployeeHomeViewModel : BaseViewModel
         OnPropertyChanged(nameof(NoBalances));
     }
 
+    // Opens My Requests already filtered to pending requests.
     [RelayCommand]
-    private Task RequestLeaveAsync() => Shell.Current.GoToAsync("//requestleave");
+    private Task OpenPendingAsync() => Nav.GoAsync("//myrequests?status=Pending");
 }

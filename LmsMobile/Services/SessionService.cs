@@ -11,9 +11,18 @@ public class SessionService
     public string? Token { get; private set; }
     public string? Role { get; private set; }
     public int? EmployeeId { get; private set; }
+    public string? UserName { get; private set; }
     public DateTime ExpiresUtc { get; private set; }
 
     public bool IsManager => Role == "Manager";
+
+    // First letter of the user name, shown in the header avatar.
+    // User name with a capital first letter ("admin" -> "Admin"), for greetings and the account menu.
+    public string? DisplayName => string.IsNullOrWhiteSpace(UserName)
+        ? null
+        : char.ToUpperInvariant(UserName.Trim()[0]) + UserName.Trim()[1..];
+
+    public string Initial => string.IsNullOrWhiteSpace(UserName) ? "?" : UserName.Trim()[..1].ToUpperInvariant();
     public bool IsLoggedIn => Token is not null && DateTime.UtcNow < ExpiresUtc;
 
     public async Task SaveAsync(string token, string role)
@@ -79,6 +88,7 @@ public class SessionService
             Token = null;
             Role = null;
             EmployeeId = null;
+            UserName = null;
             ExpiresUtc = default;
         }
     }
@@ -100,12 +110,15 @@ public class SessionService
     {
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
         var claim = jwt.Claims.FirstOrDefault(c => c.Type == "EmployeeId")?.Value;
+        var name = jwt.Claims.FirstOrDefault(c =>
+            c.Type is "unique_name" or "name" or System.Security.Claims.ClaimTypes.Name)?.Value;
 
         lock (_gate)
         {
             Token = token;
             Role = role;
             EmployeeId = int.TryParse(claim, out var id) ? id : null;
+            UserName = name;
             ExpiresUtc = jwt.ValidTo;
         }
     }

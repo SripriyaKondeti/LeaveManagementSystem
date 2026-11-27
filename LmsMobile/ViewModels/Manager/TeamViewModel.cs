@@ -14,6 +14,7 @@ public partial class TeamViewModel : BaseViewModel
     public ObservableCollection<Employee> Employees { get; } = new();
 
     [ObservableProperty] private string searchText = "";
+    [ObservableProperty] private string resultText = "";
 
     public TeamViewModel(ApiClient api) => _api = api;
 
@@ -38,13 +39,23 @@ public partial class TeamViewModel : BaseViewModel
 
         Employees.Clear();
         foreach (var e in matches)
+        {
+            e.IsAlternate = Employees.Count % 2 == 1;
             Employees.Add(e);
+        }
+
+        ResultText = matches.Count == _all.Count
+            ? $"{_all.Count} employees"
+            : $"Showing {matches.Count} of {_all.Count} employees";
+        OnPropertyChanged(nameof(HasNoEmployees));
     }
+
+    public bool HasNoEmployees => Employees.Count == 0;
 
     [RelayCommand]
     private Task OpenAsync(Employee employee) =>
-        Shell.Current.GoToAsync($"employeedetail?id={employee.EmployeeId}");
+        Nav.GoAsync($"employeedetail?id={employee.EmployeeId}");
 
     [RelayCommand]
-    private Task AddAsync() => Shell.Current.GoToAsync("employeeedit?id=0");
+    private Task AddAsync() => Nav.GoAsync("employeeedit?id=0");
 }

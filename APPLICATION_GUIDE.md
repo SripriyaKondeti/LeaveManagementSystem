@@ -263,11 +263,15 @@ An employee may only create requests **for themselves**; a manager may create fo
 ## 8. API reference
 
 Base URL (local): `http://localhost:5245`. Interactive docs: `http://localhost:5245/swagger` (Development only).
-All endpoints except login need `Authorization: Bearer <token>`.
+All endpoints except login and forgot-password need `Authorization: Bearer <token>`.
 
 | Method & route | Who may call | What it does |
 |---|---|---|
-| `POST /api/auth/login` | anyone | Body `{username, password}` → `{token, role}` |
+| `POST /api/auth/login` | anyone | Body `{username, password}` → `{token, role}`. Also cancels the user's pending password reset request |
+| `POST /api/auth/forgot-password` | anyone | Body `{username, note?}`. Records a reset request for the managers. Same answer whether or not the username exists |
+| `GET /api/password-resets?status=Pending` | Manager | Password reset requests, newest first |
+| `PUT /api/password-resets/{id}/complete` | Manager | Body `{newPassword}` (same rules as on create). Sets the password; the manager then tells the employee |
+| `PUT /api/password-resets/{id}/dismiss` | Manager | Closes the request without changing the password |
 | `GET /api/employees` | Manager | List all employees |
 | `GET /api/employees/{id}` | Manager, or the employee themselves | One employee |
 | `POST /api/employees` | Manager | Create employee + login + balances |
@@ -280,6 +284,7 @@ All endpoints except login need `Authorization: Bearer <token>`.
 | `POST /api/leaves` | Employee (self) / Manager | Request leave |
 | `PUT /api/leaves/{id}/approve` | Manager | Approve, body `{comments}` |
 | `PUT /api/leaves/{id}/reject` | Manager | Reject, body `{comments}` |
+| `PUT /api/leaves/{id}/withdraw` | The employee who applied | Withdraw one of your own Pending requests |
 | `GET /api/leavetypes` | Everyone | List leave types |
 | `GET /api/leavetypes/{id}` | Manager | One leave type |
 | `POST /api/leavetypes` | Manager | Create |

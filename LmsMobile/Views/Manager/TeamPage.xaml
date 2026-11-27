@@ -3,44 +3,90 @@
     x:Class="LmsMobile.Views.Manager.TeamPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Manager"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:TeamViewModel"
     Style="{StaticResource PageBackground}"
-    Title="Team">
+    Title="Employee Data">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Add" Command="{Binding AddCommand}" />
-    </ContentPage.ToolbarItems>
+    <Shell.TitleView>
+        <controls:PageHeader Title="Employee Data" />
+    </Shell.TitleView>
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="18,12,18,0">
-        <SearchBar Placeholder="Search name, code or department" Text="{Binding SearchText}" />
-        <Label Grid.Row="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Style="{StaticResource PageContent}" Padding="20,16,20,0" RowSpacing="8"
+          MaximumWidthRequest="1200">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <SearchBar Placeholder="Search name, code or department"
+                       SemanticProperties.Description="Search employees by name, code or department" Text="{Binding SearchText}" />
+            <Button Grid.Column="1" Text="+ Add Employee" Command="{Binding AddCommand}" VerticalOptions="Center"
+                    FontFamily="OpenSansSemibold" />
+        </Grid>
 
-        <RefreshView Grid.Row="2" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
-            <CollectionView ItemsSource="{Binding Employees}">
-                <CollectionView.EmptyView>
-                    <Label Text="No employees found." Style="{StaticResource MutedText}"
-                           HorizontalOptions="Center" Margin="0,40" />
-                </CollectionView.EmptyView>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="m:Employee">
-                        <Border Style="{StaticResource Card}">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamViewModel}}, Path=OpenCommand, x:DataType=vm:TeamViewModel}"
-                                    CommandParameter="{Binding .}" />
-                            </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                                <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="16" />
-                                <Label Grid.Row="1" Text="{Binding Subtitle}" Style="{StaticResource MutedText}" />
-                                <Label Grid.Column="1" Grid.RowSpan="2" Text="Inactive" Style="{StaticResource Tag}"
-                                       BackgroundColor="Gray" IsVisible="{Binding IsInactive}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+        <Label Grid.Row="1" Text="{Binding ResultText}" Style="{StaticResource MutedText}" />
+        <Label Grid.Row="2" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <!-- Employees as a table. Tapping a row opens the employee's details (view, edit, leave history).
+             Scrolls sideways on narrow screens so columns never squash. -->
+        <RefreshView Grid.Row="3" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+            <ScrollView Orientation="Both">
+                <Border Style="{StaticResource Card}" Padding="0" MinimumWidthRequest="900" Margin="0,4,0,24"
+                        VerticalOptions="Start">
+                    <VerticalStackLayout>
+                        <!-- Header row -->
+                        <Grid ColumnDefinitions="*,110,150,240,120,100,20" ColumnSpacing="12" Padding="16,12"
+                              BackgroundColor="{AppThemeBinding Light={StaticResource TonalLight}, Dark={StaticResource TonalDark}}">
+                            <Grid.Resources>
+                                <Style TargetType="Label">
+                                    <Setter Property="FontAttributes" Value="Bold" />
+                                    <Setter Property="FontSize" Value="14" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource White}}" />
+                                    <Setter Property="VerticalOptions" Value="Center" />
+                                </Style>
+                            </Grid.Resources>
+                            <Label Text="Name" />
+                            <Label Grid.Column="1" Text="Code" />
+                            <Label Grid.Column="2" Text="Department" />
+                            <Label Grid.Column="3" Text="Email" />
+                            <Label Grid.Column="4" Text="Joined" />
+                            <Label Grid.Column="5" Text="Status" />
+                        </Grid>
+
+                        <!-- Data rows -->
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Employees}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="m:Employee">
+                                    <Grid ColumnDefinitions="*,110,150,240,120,100,20" ColumnSpacing="12" Padding="16,12"
+                                          SemanticProperties.Description="{Binding .}"
+                                          SemanticProperties.Hint="Opens employee details">
+                                        <Grid.Triggers>
+                                            <DataTrigger TargetType="Grid" Binding="{Binding IsAlternate}" Value="True">
+                                                <Setter Property="BackgroundColor"
+                                                        Value="{AppThemeBinding Light={StaticResource PageLight}, Dark={StaticResource CardHoverDark}}" />
+                                            </DataTrigger>
+                                        </Grid.Triggers>
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamViewModel}}, Path=OpenCommand, x:DataType=vm:TeamViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                        </Grid.GestureRecognizers>
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding EmployeeCode}" VerticalOptions="Center" />
+                                        <Label Grid.Column="2" Text="{Binding Department}" VerticalOptions="Center" />
+                                        <Label Grid.Column="3" Text="{Binding Email}" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                        <Label Grid.Column="4" Text="{Binding JoiningText}" VerticalOptions="Center" />
+                                        <controls:StatusPill Grid.Column="5" Text="{Binding StatusText}" HorizontalOptions="Start" />
+                                        <Label Grid.Column="6" Style="{StaticResource Chevron}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Label Text="No employees found." Style="{StaticResource MutedText}"
+                               IsVisible="{Binding HasNoEmployees}" HorizontalOptions="Center" Margin="0,30" />
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
         </RefreshView>
     </Grid>
 </ContentPage>

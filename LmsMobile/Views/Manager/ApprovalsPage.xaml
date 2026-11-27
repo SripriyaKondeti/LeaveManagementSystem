@@ -3,35 +3,78 @@
     x:Class="LmsMobile.Views.Manager.ApprovalsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LmsMobile.Controls"
     xmlns:vm="clr-namespace:LmsMobile.ViewModels.Manager"
     xmlns:m="clr-namespace:LmsMobile.Models"
     x:DataType="vm:ApprovalsViewModel"
     Style="{StaticResource PageBackground}"
-    Title="Approvals">
+    Title="Leave Requests">
 
-    <Grid RowDefinitions="Auto,*" Padding="18,12,18,0">
-        <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+    <Shell.TitleView>
+        <controls:PageHeader Title="Leave Requests" />
+    </Shell.TitleView>
 
-        <RefreshView Grid.Row="1" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Style="{StaticResource PageContent}" Padding="20,16,20,0" RowSpacing="8">
+        <SearchBar Placeholder="Search employee, leave type or days"
+                   SemanticProperties.Description="Search pending requests by employee, leave type or number of days"
+                   Text="{Binding SearchText}" />
+
+        <!-- Date range filter + result count, in one compact row -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <FlexLayout Wrap="Wrap" AlignItems="Center">
+                <CheckBox IsChecked="{Binding UseDateRange}" AutomationId="ApprovalsDateRangeCheck"
+                          SemanticProperties.Description="Only show requests with leave between two dates" />
+                <Label Text="Leave between" VerticalOptions="Center" Margin="0,0,8,0">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnDateRangeLabelTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+                <DatePicker Date="{Binding RangeFrom}" IsEnabled="{Binding UseDateRange}" Format="dd MMM yyyy"
+                            AutomationId="ApprovalsRangeFrom" SemanticProperties.Description="Start of date range" />
+                <Label Text="and" VerticalOptions="Center" Margin="8,0" />
+                <DatePicker Date="{Binding RangeTo}" IsEnabled="{Binding UseDateRange}" Format="dd MMM yyyy"
+                            AutomationId="ApprovalsRangeTo" SemanticProperties.Description="End of date range" />
+            </FlexLayout>
+            <Button Grid.Column="1" Text="Clear filters" Style="{StaticResource SecondaryButton}" VerticalOptions="Center"
+                    Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
+        </Grid>
+
+        <Label Grid.Row="2" Text="{Binding ResultText}" Style="{StaticResource MutedText}" />
+
+        <Label Grid.Row="3" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <RefreshView Grid.Row="4" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
             <CollectionView ItemsSource="{Binding Pending}">
                 <CollectionView.EmptyView>
-                    <Label Text="No pending requests. You're all caught up." Style="{StaticResource MutedText}"
-                           HorizontalOptions="Center" Margin="0,40" />
+                    <Label Text="No pending requests match these filters." Style="{StaticResource MutedText}"
+                           HorizontalOptions="Center" Margin="0,48" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="m:LeaveRequest">
                         <Border Style="{StaticResource Card}">
-                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-                                <Label Grid.ColumnSpan="2" Text="{Binding EmployeeName}" FontAttributes="Bold" FontSize="16" />
-                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LeaveTypeName}" TextColor="{StaticResource Primary}" />
-                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding DateRange}" />
-                                <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Reason}" Style="{StaticResource MutedText}" />
-                                <Button Grid.Row="4" Text="Approve" Margin="0,8,0,0" BackgroundColor="{StaticResource Success}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ApprovalsViewModel}}, Path=ApproveCommand, x:DataType=vm:ApprovalsViewModel}"
-                                        CommandParameter="{Binding .}" />
-                                <Button Grid.Row="4" Grid.Column="1" Text="Reject" Margin="0,8,0,0" BackgroundColor="{StaticResource Danger}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ApprovalsViewModel}}, Path=RejectCommand, x:DataType=vm:ApprovalsViewModel}"
-                                        CommandParameter="{Binding .}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                                <BoxView Grid.RowSpan="4" Style="{StaticResource AccentBar}"
+                                         Color="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningOnDark}}" />
+
+                                <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding EmployeeName}" Style="{StaticResource CardTitle}" />
+                                    <Label Grid.Column="1" Text="{Binding LeaveTypeName}" Style="{StaticResource AccentText}" FontSize="13"
+                                           VerticalOptions="Center" />
+                                </Grid>
+                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding DateRange}" />
+                                <Label Grid.Row="2" Grid.Column="1" Text="{Binding Reason}" Style="{StaticResource MutedText}"
+                                       LineBreakMode="WordWrap" MaxLines="3" />
+
+                                <HorizontalStackLayout Grid.Row="3" Grid.Column="1" Spacing="8" HorizontalOptions="End" Margin="0,8,0,0">
+                                    <Button Text="Reject" Style="{StaticResource DangerOutlineButton}"
+                                            SemanticProperties.Description="{Binding EmployeeName, StringFormat='Reject leave for {0}'}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ApprovalsViewModel}}, Path=RejectCommand, x:DataType=vm:ApprovalsViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Approve" Style="{StaticResource SuccessButton}"
+                                            SemanticProperties.Description="{Binding EmployeeName, StringFormat='Approve leave for {0}'}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ApprovalsViewModel}}, Path=ApproveCommand, x:DataType=vm:ApprovalsViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>

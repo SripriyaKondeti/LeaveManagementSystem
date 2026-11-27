@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LmsMobile.Models;
 using LmsMobile.Services;
@@ -8,8 +9,20 @@ namespace LmsMobile.ViewModels.Manager;
 public partial class ApprovalsViewModel : BaseViewModel
 {
     private readonly ApiClient _api;
+    private List<LeaveRequest> _all = new();
 
     public ObservableCollection<LeaveRequest> Pending { get; } = new();
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFilters))] private string searchText = "";
+
+    // Optional date filter: shows requests with any leave day inside the range.
+    // Starts a month back so older requests still waiting for a decision are not hidden.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFilters))] private bool useDateRange;
+    [ObservableProperty] private DateTime rangeFrom = DateTime.Today.AddMonths(-1);
+    [ObservableProperty] private DateTime rangeTo = DateTime.Today.AddMonths(1);
+    [ObservableProperty] private string resultText = "";
+
+    public bool HasFilters => UseDateRange || !string.IsNullOrWhiteSpace(SearchText);
 
     public ApprovalsViewModel(ApiClient api) => _api = api;
 
@@ -23,13 +36,52 @@ public partial class ApprovalsViewModel : BaseViewModel
         var names = employeesTask.Result.ToDictionary(e => e.EmployeeId, e => e.Name);
         var types = typesTask.Result.ToDictionary(t => t.LeaveTypeId, t => t.LeaveTypeName);
 
-        Pending.Clear();
-        foreach (var l in leavesTask.Result.OrderBy(l => l.FromDate))
+        foreach (var l in leavesTask.Result)
         {
             l.EmployeeName = names.GetValueOrDefault(l.EmployeeId, $"Employee #{l.EmployeeId}");
             l.LeaveTypeName = types.GetValueOrDefault(l.LeaveTypeId, "Leave");
-            Pending.Add(l);
         }
+
+        _all = leavesTask.Result.OrderBy(l => l.FromDate).ToList();
+        ApplyFilter();
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnUseDateRangeChanged(bool value) => ApplyFilter();
+
+    partial void OnRangeFromChanged(DateTime value)
+    {
+        if (RangeTo.Date < value.Date) RangeTo = value; // keep From <= To
+        ApplyFilter();
+    }
+
+    partial void OnRangeToChanged(DateTime value)
+    {
+        if (value.Date < RangeFrom.Date) RangeFrom = value;
+        ApplyFilter();
+    }
+
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        SearchText = "";
+        UseDateRange = false;
+    }
+
+    private void ApplyFilter()
+    {
+        IEnumerable<LeaveRequest> q = _all.Where(l => l.Matches(SearchText));
+
+        if (UseDateRange)
+            q = q.Where(l => l.FromDate.Date <= RangeTo.Date && l.ToDate.Date >= RangeFrom.Date);
+
+        Pending.Clear();
+        foreach (var l in q)
+            Pending.Add(l);
+
+        ResultText = Pending.Count == _all.Count
+            ? $"{_all.Count} pending {(_all.Count == 1 ? "request" : "requests")}"
+            : $"Showing {Pending.Count} of {_all.Count} pending requests";
     }
 
     [RelayCommand] private Task ApproveAsync(LeaveRequest request) => DecideAsync(request, "approve");
